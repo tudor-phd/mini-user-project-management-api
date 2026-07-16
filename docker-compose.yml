@@ -1,0 +1,58 @@
+# -----------------------------------------------------------------------------
+# One-command local stack: `docker-compose up`.
+#
+# Brings up a PostgreSQL database and the API. The API waits for the database to
+# be healthy, then creates the schema automatically on startup. The API is
+# exposed on http://localhost:8000 with interactive docs at /docs.
+# -----------------------------------------------------------------------------
+
+services:
+  db:
+    image: postgres:16-alpine
+    # These credentials are for local development only. They are also the values
+    # the API defaults to, so the stack works with zero configuration.
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    # Persist data across restarts in a named volume.
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # The API only starts once this healthcheck passes, avoiding startup races.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Published so the database can be inspected from the host if desired.
+    # (The API talks to it over the internal Docker network regardless.)
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      # Point the API at the `db` service using the async driver.
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/app
+      ENVIRONMENT: development
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # Container-level liveness check against the app's /health endpoint.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/health').status==200 else sys.exit(1)\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  postgres_data:

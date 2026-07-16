@@ -1,0 +1,18 @@
+# Keep the build context small and avoid leaking local artifacts into the image.
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.coverage
+coverage
+htmlcov
+.env
+.idea
+.vscode
+.DS_Store
+README.md
+tests

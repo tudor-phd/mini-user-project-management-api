@@ -1,0 +1,55 @@
+[project]
+name = "mini-user-project-management-api"
+version = "0.1.0"
+description = "Mini User & Project Management REST API built with FastAPI, SQLModel and async SQLAlchemy."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Tudor Pop" }]
+
+# Runtime dependencies. Versions are pinned with lower bounds so that `uv`
+# resolves a reproducible, compatible set while still allowing patch updates.
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "sqlmodel>=0.0.22",
+    # Async PostgreSQL driver used by SQLAlchemy's async engine.
+    "asyncpg>=0.30.0",
+    # `greenlet` is required by SQLAlchemy to run its async bridge.
+    "greenlet>=3.1.0",
+    # Typed application settings loaded from environment variables.
+    "pydantic-settings>=2.7.0",
+    # Enables Pydantic's `EmailStr` validation used for the User email field.
+    "email-validator>=2.2.0",
+]
+
+[project.optional-dependencies]
+# Development / test-only dependencies, installed via `uv sync --extra dev`.
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    # Async HTTP client used by the test-suite to drive the ASGI app in-process.
+    "httpx>=0.28.0",
+    # In-memory async SQLite driver so tests run without a real PostgreSQL server.
+    "aiosqlite>=0.20.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+# `asyncio_mode = auto` lets us write `async def test_*` without decorating each one.
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-ra -q"
+
+[tool.ruff]
+# Sensible, consistent linting/formatting defaults.
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "W"]
